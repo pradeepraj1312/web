@@ -1,0 +1,326 @@
+.medical-page {
+  min-height: 100vh;
+  background: #f5f8fc;
+  padding: 30px;
+  box-sizing: border-box;
+}
+
+.medical-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.medical-header {
+  margin-bottom: 30px;
+}
+
+.medical-badge {
+  display: inline-block;
+  background: #e8f1ff;
+  color: #2563eb;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 15px;
+}
+
+.medical-title {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  color: #172033;
+}
+
+.medical-subtitle {
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 16px;
+}
+
+.back-dashboard-btn {
+  border: none;
+  background: #172033;
+  color: white;
+  padding: 11px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 20px;
+}
+
+.back-dashboard-btn:hover {
+  background: #26344d;
+}
+
+.medical-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.medical-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
+}
+
+.medical-card-title {
+  margin: 0 0 8px;
+  font-size: 21px;
+  color: #172033;
+}
+
+.medical-card-description {
+  margin: 0 0 20px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.upload-box {
+  border: 2px dashed #b9c8dc;
+  border-radius: 14px;
+  padding: 28px 20px;
+  text-align: center;
+  background: #f8fbff;
+  transition: 0.2s ease;
+}
+
+.upload-box:hover {
+  border-color: #2563eb;
+  background: #f3f7ff;
+}
+
+.upload-icon {
+  font-size: 38px;
+  margin-bottom: 12px;
+}
+
+.file-input {
+  display: none;
+}
+
+.choose-file-btn {
+  display: inline-block;
+  padding: 11px 18px;
+  background: #2563eb;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.choose-file-btn:hover {
+  background: #1d4ed8;
+}
+
+.selected-file {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #475569;
+  word-break: break-word;
+}
+
+.upload-btn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.upload-btn:hover {
+  background: #15803d;
+}
+
+.upload-btn:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.file-rules {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.report-item:hover {
+  border-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(37, 99, 235, 0.08);
+}
+
+.report-item.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.report-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.report-name {
+  margin: 0;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.report-meta {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.delete-btn {
+  border: none;
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 8px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.delete-btn:hover {
+  background: #fecaca;
+}
+
+.empty-reports {
+  text-align: center;
+  padding: 35px 20px;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+
+.report-details {
+  margin-top: 24px;
+}
+
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.details-title {
+  margin: 0;
+  font-size: 23px;
+  color: #172033;
+}
+
+.details-meta {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.analysis-section {
+  margin-top: 20px;
+  padding: 20px;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.analysis-section h3 {
+  margin: 0 0 12px;
+  color: #172033;
+}
+
+.analysis-text {
+  white-space: pre-wrap;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.loading-box {
+  padding: 30px;
+  text-align: center;
+  color: #64748b;
+}
+
+.error-box {
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.success-box {
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .medical-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .medical-page {
+    padding: 18px;
+  }
+
+  .medical-title {
+    font-size: 28px;
+  }
+
+  .report-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .delete-btn {
+    width: 100%;
+  }
+}
