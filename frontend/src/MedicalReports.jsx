@@ -1,82 +1,147 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiUrl } from "./api";
+import ConfirmModal from "./components/ConfirmModal";
 import "./MedicalReports.css";
 
-function MedicalReports({ onBack }) {
+function MedicalReports({
+  onBack,
+  onReportsChanged,
+  initialReportId,
+  onLogout,
+}) {
   const [reports, setReports] = useState([]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState("analysis");
+  const [copied, setCopied] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const token = localStorage.getItem("mediassist_token");
+  const getToken = () => localStorage.getItem("mediassist_token");
 
-  useEffect(() => {
-    loadReports();
-  }, []);
+  const handleSelectReport = useCallback(
+    async (id) => {
+      const token = getToken();
+      if (!token) return;
 
-  const loadReports = async () => {
+      setError("");
+      setLoadingReport(true);
+      setCopied(false);
+
+      try {
+        const response = await fetch(apiUrl(`/api/patient/reports/${id}`), {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (response.status === 401 || response.status === 403) {
+          onLogout?.();
+          return;
+        }
+
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = text;
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            typeof data === "string"
+              ? data
+              : data?.message || "Unable to load the report."
+          );
+        }
+
+        setSelectedReport(data);
+        setActiveTab("analysis");
+      } catch (err) {
+        setError(err.message || "Unable to open the selected report.");
+      } finally {
+        setLoadingReport(false);
+      }
+    },
+    [onLogout]
+  );
+
+  const loadReports = useCallback(async () => {
+    const token = getToken();
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/patient/reports", {
+      const response = await fetch(apiUrl("/api/patient/reports"), {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (response.status === 401 || response.status === 403) {
+        onLogout?.();
+        return;
+      }
+
       const text = await response.text();
-
       let data;
-
       try {
         data = JSON.parse(text);
       } catch {
         data = text;
       }
 
-      if (response.status === 401 || response.status === 403) {
-        throw new Error(
-          "Your session has expired. Please log in again."
-        );
-      }
-
       if (!response.ok) {
         throw new Error(
           typeof data === "string"
             ? data
-            : data.message || "Unable to load medical reports."
+            : data?.message || "Unable to load medical reports."
         );
       }
 
-      setReports(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setReports(list);
+      return list;
     } catch (err) {
-      setError(
-        err.message || "Unable to load medical reports."
-      );
+      setError(err.message || "Unable to load medical reports.");
+      return [];
     } finally {
       setLoading(false);
     }
-  };
+  }, [onLogout]);
 
-  const handleFileChange = (event) => {
+  useEffect(() => {
+    loadReports().then((list) => {
+      if (initialReportId) {
+        handleSelectReport(initialReportId);
+      } else if (list && list.length > 0) {
+        handleSelectReport(list[0].id);
+      }
+    });
+  }, [loadReports, initialReportId, handleSelectReport]);
+
+  const validateAndSetFile = (file) => {
     setError("");
     setSuccess("");
-
-    const file = event.target.files[0];
 
     if (!file) {
       setSelectedFile(null);
       return;
     }
 
-    if (file.type !== "application/pdf") {
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
       setSelectedFile(null);
       setError("Only PDF files are supported.");
       return;
@@ -91,9 +156,20 @@ function MedicalReports({ onBack }) {
     setSelectedFile(file);
   };
 
+  const handleFileChange = (event) => {
+    validateAndSetFile(event.target.files[0]);
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setDragActive(false);
+    if (event.dataTransfer.files && event.dataTransfer.files[0]) {
+      validateAndSetFile(event.dataTransfer.files[0]);
+    }
+  };
+
   const handleUpload = async (event) => {
     event.preventDefault();
-
     setError("");
     setSuccess("");
 
@@ -102,542 +178,431 @@ function MedicalReports({ onBack }) {
       return;
     }
 
+    const token = getToken();
     if (!token) {
-      setError("Your session has expired. Please log in again.");
+      onLogout?.();
       return;
     }
 
     setUploading(true);
-
     try {
       const formData = new FormData();
-
       formData.append("file", selectedFile);
 
-      const response = await fetch(
-        "/api/patient/reports/upload",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        }
-      );
+      const response = await fetch(apiUrl("/api/patient/reports/upload"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        onLogout?.();
+        return;
+      }
 
       const text = await response.text();
-
       let data;
-
       try {
         data = JSON.parse(text);
       } catch {
         data = text;
       }
 
-      if (response.status === 401 || response.status === 403) {
-        throw new Error(
-          "Your session has expired. Please log in again."
-        );
-      }
-
       if (!response.ok) {
         throw new Error(
           typeof data === "string"
             ? data
-            : data.message || "Medical report upload failed."
+            : data?.message || "Medical report upload failed."
         );
       }
 
-      setSuccess(
-        "Medical report uploaded and analyzed successfully."
-      );
-
+      setSuccess("Medical report uploaded and analyzed successfully.");
       setSelectedFile(null);
 
-      const fileInput =
-        document.getElementById("medical-report-file");
-
-      if (fileInput) {
-        fileInput.value = "";
-      }
+      const fileInput = document.getElementById("medical-report-file");
+      if (fileInput) fileInput.value = "";
 
       await loadReports();
+      onReportsChanged?.();
 
       if (data && typeof data === "object" && data.id) {
         await handleSelectReport(data.id);
       }
     } catch (err) {
-      setError(
-        err.message || "Medical report upload failed."
-      );
+      setError(err.message || "Medical report upload failed.");
     } finally {
       setUploading(false);
     }
   };
 
-  const handleSelectReport = async (id) => {
-    setError("");
-    setLoadingReport(true);
-
-    try {
-      const response = await fetch(
-        `/api/patient/reports/${id}`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const text = await response.text();
-
-      let data;
-
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = text;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data === "string"
-            ? data
-            : data.message || "Unable to load the report."
-        );
-      }
-
-      setSelectedReport(data);
-    } catch (err) {
-      setError(
-        err.message || "Unable to open the selected report."
-      );
-    } finally {
-      setLoadingReport(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this medical report?"
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const token = getToken();
+    setDeleting(true);
     setError("");
     setSuccess("");
 
     try {
-      const response = await fetch(
-        `/api/patient/reports/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const response = await fetch(apiUrl(`/api/patient/reports/${deleteTarget.id}`), {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-      const text = await response.text();
-
-      let data;
-
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = text;
+      if (response.status === 401 || response.status === 403) {
+        onLogout?.();
+        return;
       }
 
+      const text = await response.text();
       if (!response.ok) {
-        throw new Error(
-          typeof data === "string"
-            ? data
-            : data.message || "Unable to delete the report."
-        );
+        throw new Error(text || "Unable to delete the report.");
       }
 
       setSuccess("Medical report deleted successfully.");
+      const remaining = reports.filter((r) => r.id !== deleteTarget.id);
+      setReports(remaining);
 
-      setReports((previousReports) =>
-        previousReports.filter(
-          (report) => report.id !== id
-        )
-      );
-
-      if (selectedReport?.id === id) {
+      if (selectedReport?.id === deleteTarget.id) {
         setSelectedReport(null);
       }
+      onReportsChanged?.();
+      setDeleteTarget(null);
     } catch (err) {
-      setError(
-        err.message || "Unable to delete the report."
-      );
+      setError(err.message || "Unable to delete the report.");
+    } finally {
+      setDeleting(false);
     }
   };
 
+  const filteredReports = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return reports;
+    return reports.filter((r) =>
+      (r.fileName || "").toLowerCase().includes(q)
+    );
+  }, [reports, searchQuery]);
+
+  const parseAnalysisSections = (rawText) => {
+    if (!rawText) return [];
+    const regex = /(?:^|\n)(#{1,3}\s*)?(\d+\.\s+[^\n]+)/g;
+    const matches = [];
+    let match;
+    while ((match = regex.exec(rawText)) !== null) {
+      matches.push({
+        index: match.index + (match[0].startsWith("\n") ? 1 : 0),
+        title: match[2].trim(),
+        fullMatchLen: match[0].length - (match[0].startsWith("\n") ? 1 : 0),
+      });
+    }
+
+    if (matches.length < 2) {
+      return [{ title: "Clinical Explanation", body: rawText.trim(), tone: "default" }];
+    }
+
+    return matches.map((m, idx) => {
+      const start = m.index + m.fullMatchLen;
+      const end = idx + 1 < matches.length ? matches[idx + 1].index : rawText.length;
+      const body = rawText.slice(start, end).trim();
+      const lowerTitle = m.title.toLowerCase();
+      let tone = "default";
+      if (lowerTitle.includes("review") || lowerTitle.includes("safety")) {
+        tone = "warning";
+      } else if (lowerTitle.includes("normal")) {
+        tone = "success";
+      } else if (lowerTitle.includes("summary") || lowerTitle.includes("important")) {
+        tone = "info";
+      }
+      return { title: m.title, body, tone };
+    });
+  };
+
   const formatFileSize = (bytes) => {
-    if (!bytes) {
-      return "Unknown size";
-    }
-
-    if (bytes < 1024) {
-      return `${bytes} B`;
-    }
-
-    if (bytes < 1024 * 1024) {
-      return `${(bytes / 1024).toFixed(1)} KB`;
-    }
-
+    if (!bytes) return "Unknown size";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
   const formatDate = (dateValue) => {
-    if (!dateValue) {
-      return "Unknown date";
-    }
-
+    if (!dateValue) return "Unknown date";
     const date = new Date(dateValue);
-
-    if (Number.isNaN(date.getTime())) {
-      return dateValue;
-    }
-
+    if (Number.isNaN(date.getTime())) return dateValue;
     return date.toLocaleString();
   };
+
+  const handleCopySummary = () => {
+    if (!selectedReport?.aiAnalysis) return;
+    navigator.clipboard?.writeText(selectedReport.aiAnalysis);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const sections = parseAnalysisSections(selectedReport?.aiAnalysis);
 
   return (
     <div className="medical-page">
       <div className="medical-container">
-
-        {/* HEADER */}
-
         <div className="medical-header">
-
           <div>
-            <span className="medical-badge">
-              MEDICAL REPORTS
-            </span>
-
-            <h1 className="medical-title">
-              Medical Report Analysis
-            </h1>
-
+            <span className="medical-badge">CLINICAL DOCUMENT INTELLIGENCE</span>
+            <h1 className="medical-title">Medical Report Analysis</h1>
             <p className="medical-subtitle">
-              Upload a PDF medical report and receive
-              an educational explanation.
+              Upload laboratory, radiology, or discharge PDFs for structured
+              patient-friendly explanations.
             </p>
           </div>
-
           <button
-            className="back-dashboard-btn"
+            type="button"
+            className="back-dashboard-btn no-print"
             onClick={onBack}
           >
-            ← Back to Dashboard
+            ← Back to Overview
           </button>
-
         </div>
 
-        {/* MESSAGES */}
-
-        {error && (
-          <div className="error-box">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="success-box">
-            {success}
-          </div>
-        )}
-
-        {/* MAIN GRID */}
+        {error && <div className="error-box">{error}</div>}
+        {success && <div className="success-box">{success}</div>}
 
         <div className="medical-grid">
-
-          {/* UPLOAD CARD */}
-
-          <div className="medical-card">
-
-            <h2 className="medical-card-title">
-              Upload Medical Report
-            </h2>
-
-            <p className="medical-card-description">
-              Upload your medical report in PDF format.
-              MediAssist AI will extract the text and
-              provide an educational explanation.
-            </p>
-
-            <div className="upload-box">
-
-              <div className="upload-icon">
-                📄
-              </div>
-
-              <p>
-                Select a PDF medical report
+          {/* LEFT COLUMN: UPLOAD + SAVED LIST */}
+          <div className="medical-sidebar no-print">
+            <div className="medical-card">
+              <h2 className="medical-card-title">Upload New Report</h2>
+              <p className="medical-card-description">
+                Drag and drop a PDF lab report (up to 10 MB) to extract values
+                and generate a breakdown.
               </p>
+
+              <div
+                className={`upload-box ${dragActive ? "drag-active" : ""}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={handleDrop}
+              >
+                <div className="upload-icon">📄</div>
+                <p>Drop your PDF here or browse</p>
+                <input
+                  id="medical-report-file"
+                  className="file-input"
+                  type="file"
+                  accept="application/pdf"
+                  onChange={handleFileChange}
+                />
+                <label
+                  htmlFor="medical-report-file"
+                  className="choose-file-btn"
+                >
+                  Choose PDF File
+                </label>
+
+                {selectedFile && (
+                  <div className="selected-file">
+                    <strong>{selectedFile.name}</strong>
+                    <span> · {formatFileSize(selectedFile.size)}</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="upload-btn"
+                  onClick={handleUpload}
+                  disabled={!selectedFile || uploading}
+                >
+                  {uploading ? "Extracting & Analyzing..." : "Upload & Analyze PDF"}
+                </button>
+              </div>
+            </div>
+
+            <div className="medical-card">
+              <div className="reports-list-header">
+                <h2 className="medical-card-title">
+                  Saved Reports ({reports.length})
+                </h2>
+              </div>
 
               <input
-                id="medical-report-file"
-                className="file-input"
-                type="file"
-                accept="application/pdf"
-                onChange={handleFileChange}
+                type="text"
+                className="reports-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter by file name..."
               />
 
-              <label
-                htmlFor="medical-report-file"
-                className="choose-file-btn"
-              >
-                Choose PDF
-              </label>
-
-              {selectedFile && (
-                <div className="selected-file">
-                  <strong>
-                    Selected file:
-                  </strong>
-
-                  <br />
-
-                  {selectedFile.name}
+              {loading ? (
+                <div className="loading-box">Loading medical reports...</div>
+              ) : filteredReports.length === 0 ? (
+                <div className="empty-reports">
+                  <div className="upload-icon">📋</div>
+                  <h3>No matching reports</h3>
+                  <p>
+                    {reports.length === 0
+                      ? "Upload your first PDF medical report above."
+                      : "Try a different search keyword."}
+                  </p>
+                </div>
+              ) : (
+                <div className="report-list">
+                  {filteredReports.map((report) => (
+                    <div
+                      key={report.id}
+                      className={`report-item ${
+                        selectedReport?.id === report.id ? "active" : ""
+                      }`}
+                      onClick={() => handleSelectReport(report.id)}
+                    >
+                      <div className="report-info">
+                        <h3 className="report-name">
+                          📄 {report.fileName || "Medical Report"}
+                        </h3>
+                        <div className="report-meta">
+                          {formatFileSize(report.fileSize)} •{" "}
+                          {formatDate(report.uploadedAt)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="delete-btn"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setDeleteTarget(report);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
-
-              <button
-                className="upload-btn"
-                onClick={handleUpload}
-                disabled={!selectedFile || uploading}
-              >
-                {uploading
-                  ? "Uploading & Analyzing..."
-                  : "Upload & Analyze"}
-              </button>
-
             </div>
-
-            <div className="file-rules">
-
-              <strong>
-                Supported format
-              </strong>
-
-              <br />
-
-              PDF only
-
-              <br />
-
-              Maximum size: 10 MB
-
-            </div>
-
           </div>
 
-          {/* REPORT LIST */}
-
-          <div className="medical-card">
-
-            <h2 className="medical-card-title">
-              Uploaded Reports
-            </h2>
-
-            <p className="medical-card-description">
-              Select one of your uploaded reports to
-              view its extracted text and AI explanation.
-            </p>
-
-            {loading ? (
-              <div className="loading-box">
-                Loading your medical reports...
+          {/* RIGHT COLUMN: STRUCTURED REPORT VIEWER */}
+          <div className="medical-card report-details">
+            {!selectedReport && !loadingReport ? (
+              <div className="empty-reports" style={{ padding: "70px 24px" }}>
+                <div className="upload-icon">🔍</div>
+                <h3>Select a medical report</h3>
+                <p>
+                  Choose an uploaded report from the left panel or upload a new
+                  PDF to inspect its structured clinical explanation.
+                </p>
               </div>
-            ) : reports.length === 0 ? (
-              <div className="empty-reports">
+            ) : loadingReport ? (
+              <div className="loading-box">Loading report details...</div>
+            ) : (
+              <>
+                <div className="details-header">
+                  <div>
+                    <span className="medical-badge" style={{ marginBottom: "8px" }}>
+                      REPORT #{selectedReport.id}
+                    </span>
+                    <h2 className="details-title">
+                      {selectedReport.fileName || "Medical Report"}
+                    </h2>
+                    <div className="details-meta">
+                      Uploaded {formatDate(selectedReport.uploadedAt)} •{" "}
+                      {formatFileSize(selectedReport.fileSize)}
+                    </div>
+                  </div>
 
-                <div className="upload-icon">
-                  📋
+                  <div className="details-actions no-print">
+                    <button
+                      type="button"
+                      className="report-action-btn"
+                      onClick={handleCopySummary}
+                      disabled={!selectedReport.aiAnalysis}
+                    >
+                      {copied ? "✓ Copied" : "Copy Summary"}
+                    </button>
+                    <button
+                      type="button"
+                      className="report-action-btn"
+                      onClick={() => window.print()}
+                    >
+                      Print
+                    </button>
+                  </div>
                 </div>
 
-                <h3>
-                  No reports yet
-                </h3>
-
-                <p>
-                  Upload your first medical report
-                  using the form on the left.
-                </p>
-
-              </div>
-            ) : (
-              <div className="report-list">
-
-                {reports.map((report) => (
-                  <div
-                    key={report.id}
-                    className={`report-item ${
-                      selectedReport?.id === report.id
-                        ? "active"
-                        : ""
+                <div className="report-viewer-tabs no-print">
+                  <button
+                    type="button"
+                    className={`report-tab-btn ${
+                      activeTab === "analysis" ? "active" : ""
                     }`}
-                    onClick={() =>
-                      handleSelectReport(report.id)
-                    }
+                    onClick={() => setActiveTab("analysis")}
                   >
+                    AI Clinical Explanation
+                  </button>
+                  <button
+                    type="button"
+                    className={`report-tab-btn ${
+                      activeTab === "extracted" ? "active" : ""
+                    }`}
+                    onClick={() => setActiveTab("extracted")}
+                  >
+                    Extracted PDF Text
+                  </button>
+                </div>
 
-                    <div className="report-info">
-
-                      <h3 className="report-name">
-                        📄{" "}
-                        {report.fileName ||
-                          "Medical Report"}
-                      </h3>
-
-                      <div className="report-meta">
-
-                        {report.fileType ||
-                          "application/pdf"}
-
-                        {" • "}
-
-                        {formatFileSize(
-                          report.fileSize
-                        )}
-
-                        {" • "}
-
-                        {formatDate(
-                          report.uploadedAt
-                        )}
-
+                {activeTab === "analysis" ? (
+                  <div className="analysis-cards-stack">
+                    {sections.length > 0 ? (
+                      sections.map((section, idx) => (
+                        <div
+                          key={idx}
+                          className={`analysis-section tone-${section.tone}`}
+                        >
+                          <h3>{section.title}</h3>
+                          <div className="analysis-text">{section.body}</div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="analysis-section">
+                        <div className="analysis-text">
+                          No AI analysis is available for this report.
+                        </div>
                       </div>
-
-                    </div>
-
-                    <button
-                      className="delete-btn"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleDelete(report.id);
-                      }}
-                    >
-                      Delete
-                    </button>
-
-                  </div>
-                ))}
-
-              </div>
-            )}
-
-          </div>
-
-        </div>
-
-        {/* REPORT DETAILS */}
-
-        <div className="medical-card report-details">
-
-          {!selectedReport ? (
-            <div className="empty-reports">
-
-              <div className="upload-icon">
-                🔍
-              </div>
-
-              <h3>
-                Select a report
-              </h3>
-
-              <p>
-                Choose a report from the list to view
-                its extracted information and AI explanation.
-              </p>
-
-            </div>
-          ) : loadingReport ? (
-            <div className="loading-box">
-              Loading report details...
-            </div>
-          ) : (
-            <>
-              <div className="details-header">
-
-                <div>
-                  <h2 className="details-title">
-                    {selectedReport.fileName ||
-                      "Medical Report"}
-                  </h2>
-
-                  <div className="details-meta">
-                    Uploaded{" "}
-                    {formatDate(
-                      selectedReport.uploadedAt
                     )}
                   </div>
+                ) : (
+                  <div className="analysis-section">
+                    <h3>Raw Extracted PDF Text</h3>
+                    <div className="analysis-text mono-text">
+                      {selectedReport.extractedText ||
+                        "No extracted text is available for this report."}
+                    </div>
+                  </div>
+                )}
+
+                <div className="analysis-section tone-warning" style={{ marginTop: "20px" }}>
+                  <h3>Clinical Safety Disclaimer</h3>
+                  <div className="analysis-text">
+                    This explanation is educational only. It does not establish
+                    a medical diagnosis or replace interpretation by a licensed
+                    healthcare provider.
+                  </div>
                 </div>
-
-              </div>
-
-              {/* EXTRACTED TEXT */}
-
-              <div className="analysis-section">
-
-                <h3>
-                  Extracted Information
-                </h3>
-
-                <div className="analysis-text">
-                  {selectedReport.extractedText
-                    ? selectedReport.extractedText
-                    : "No extracted text is available for this report."}
-                </div>
-
-              </div>
-
-              {/* AI ANALYSIS */}
-
-              <div className="analysis-section">
-
-                <h3>
-                  AI Explanation
-                </h3>
-
-                <div className="analysis-text">
-                  {selectedReport.aiAnalysis
-                    ? selectedReport.aiAnalysis
-                    : "No AI analysis is available for this report."}
-                </div>
-
-              </div>
-
-              {/* SAFETY NOTICE */}
-
-              <div className="analysis-section">
-
-                <h3>
-                  Safety Note
-                </h3>
-
-                <div className="analysis-text">
-                  This AI-generated explanation is for
-                  educational purposes only. It does not
-                  provide a medical diagnosis and does not
-                  replace advice from a qualified healthcare
-                  professional.
-                </div>
-
-              </div>
-            </>
-          )}
-
+              </>
+            )}
+          </div>
         </div>
-
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Medical Report"
+        message={`Are you sure you want to permanently remove "${
+          deleteTarget?.fileName || "this report"
+        }"? This action cannot be undone.`}
+        confirmLabel="Delete Report"
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

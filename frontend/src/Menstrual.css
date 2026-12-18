@@ -1,11 +1,9 @@
 .menstrual-page {
-  min-height: 100vh;
-  padding: 30px;
-  background: #f5f8fc;
+  padding: 28px;
 }
 
 .menstrual-container {
-  max-width: 1100px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
@@ -14,140 +12,166 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .menstrual-badge {
   display: inline-block;
-  padding: 7px 12px;
+  padding: 6px 12px;
   border-radius: 20px;
   background: #fce7f3;
   color: #be185d;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.7px;
+  margin-bottom: 8px;
 }
 
 .menstrual-title {
-  margin: 10px 0 7px;
-  color: #172033;
-  font-size: 36px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 30px;
+  font-weight: 800;
 }
 
 .menstrual-subtitle {
-  margin: 0;
-  max-width: 700px;
-  color: #64748b;
+  margin: 6px 0 0;
+  max-width: 680px;
+  color: var(--text-muted);
   font-size: 14px;
-  line-height: 1.6;
 }
 
 .menstrual-back-btn {
-  border: none;
-  padding: 11px 17px;
-  border-radius: 8px;
-  background: #172033;
-  color: white;
+  border: 1px solid var(--border-strong);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .menstrual-back-btn:hover {
-  background: #26344d;
+  background: var(--bg-subtle);
 }
 
 .menstrual-error,
 .menstrual-success {
   margin-bottom: 18px;
-  padding: 13px 15px;
-  border-radius: 9px;
-  font-size: 13px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  font-size: 13.5px;
 }
 
 .menstrual-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
 }
 
 .menstrual-success {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
 }
 
 .menstrual-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 0.95fr 1.05fr;
   gap: 22px;
+  align-items: start;
+}
+
+.menstrual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .menstrual-card {
-  padding: 26px;
-  background: white;
-  border: 1px solid #e3e9f0;
-  border-radius: 16px;
-  box-shadow:
-    0 7px 24px rgba(15, 23, 42, 0.04);
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.menstrual-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .menstrual-card h2 {
   margin: 0;
-  color: #172033;
-  font-size: 21px;
+  color: var(--text-primary);
+  font-size: 19px;
+}
+
+.menstrual-reset-btn {
+  border: none;
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
 .menstrual-description {
-  margin: 7px 0 24px;
-  color: #64748b;
+  margin: 6px 0 18px;
+  color: var(--text-muted);
   font-size: 13px;
+}
+
+.menstrual-two-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .menstrual-field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
 .menstrual-field label {
   color: #334155;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
-.menstrual-field input {
+.menstrual-field input,
+.menstrual-field select {
   width: 100%;
-  height: 47px;
-  padding: 0 13px;
-  border: 1px solid #d8e0e9;
-  border-radius: 9px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
   outline: none;
   background: #fbfdff;
-  color: #172033;
+  color: var(--text-primary);
+  font-size: 13.5px;
 }
 
-.menstrual-field input:focus {
-  border-color: #be185d;
-  box-shadow:
-    0 0 0 3px rgba(190, 24, 93, 0.1);
-}
-
-.menstrual-field small {
-  color: #7c8998;
-  font-size: 11px;
-  line-height: 1.5;
+.menstrual-field input:focus,
+.menstrual-field select:focus {
+  border-color: var(--rose-primary);
+  box-shadow: 0 0 0 3px rgba(190, 24, 93, 0.1);
 }
 
 .menstrual-save-btn {
   width: 100%;
-  min-height: 47px;
-  margin-top: 5px;
+  min-height: 45px;
   border: none;
-  border-radius: 9px;
-  background: #be185d;
-  color: white;
-  font-size: 13px;
+  border-radius: 10px;
+  background: var(--rose-primary);
+  color: #ffffff;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
@@ -160,114 +184,299 @@
   cursor: not-allowed;
 }
 
-.menstrual-loading {
-  padding: 50px 10px;
-  text-align: center;
-  color: #64748b;
+.menstrual-outline-btn {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--rose-primary);
+  background: var(--rose-soft);
+  color: var(--rose-primary);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.symptom-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.symptom-chip {
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  padding: 6px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.symptom-chip.active {
+  background: #fce7f3;
+  border-color: #f472b6;
+  color: #9d174d;
+}
+
+.symptom-history {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.symptom-history h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.symptom-log-row {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.symptom-log-row small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
 }
 
 .menstrual-summary {
   display: flex;
   flex-direction: column;
-  gap: 13px;
-  margin-top: 22px;
-}
-
-.menstrual-summary-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 14px;
-  border-radius: 10px;
-  background: #f8fafc;
-}
-
-.menstrual-summary-item span {
-  color: #64748b;
-  font-size: 12px;
-}
-
-.menstrual-summary-item strong {
-  color: #172033;
-  font-size: 13px;
-  text-align: right;
+  gap: 14px;
+  margin-top: 16px;
 }
 
 .menstrual-next-period {
   display: flex;
   align-items: center;
-  gap: 13px;
-  margin-top: 5px;
-  padding: 18px;
-  border-radius: 12px;
-  background: #fdf2f8;
-  border: 1px solid #fbcfe8;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 13px;
+  background: var(--rose-soft);
+  border: 1px solid var(--rose-border);
 }
 
 .menstrual-calendar-icon {
-  width: 43px;
-  height: 43px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 11px;
+  border-radius: 12px;
   background: #fce7f3;
   font-size: 22px;
 }
 
 .menstrual-next-period span {
   display: block;
-  margin-bottom: 5px;
   color: #9d174d;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.menstrual-next-period strong {
+  display: block;
+  margin: 2px 0;
+  color: #831843;
+  font-size: 20px;
+}
+
+.menstrual-next-period small {
+  color: #9d174d;
+  font-size: 12px;
+}
+
+.menstrual-phase-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+}
+
+.phase-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.phase-pill {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #6d28d9;
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
 }
 
-.menstrual-next-period strong {
-  color: #831843;
-  font-size: 17px;
+.phase-header strong {
+  color: #4c1d95;
+  font-size: 14px;
 }
 
-.menstrual-reminder {
-  margin-top: 5px;
-  padding: 15px;
-  border-radius: 10px;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: #9a3412;
-}
-
-.menstrual-reminder strong {
-  font-size: 13px;
-}
-
-.menstrual-reminder p {
-  margin: 5px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.menstrual-empty {
-  padding: 55px 20px;
-  text-align: center;
-  color: #64748b;
-}
-
-.menstrual-empty > div {
-  margin-bottom: 12px;
-  font-size: 40px;
-}
-
-.menstrual-empty h3 {
-  margin: 0 0 7px;
-  color: #172033;
-  font-size: 17px;
-}
-
-.menstrual-empty p {
+.menstrual-phase-box p {
   margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #5b21b6;
+}
+
+.menstrual-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.menstrual-stat-pill {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.menstrual-stat-pill span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.menstrual-stat-pill strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.menstrual-empty,
+.menstrual-loading {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Calendar */
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.cal-header h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text-primary);
+}
+
+.cal-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.cal-nav button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cal-weekdays,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal-weekdays span {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-bottom: 6px;
+}
+
+.cal-cell {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
   font-size: 13px;
-  line-height: 1.6;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.cal-cell.empty {
+  background: transparent;
+}
+
+.cal-cell.period {
+  background: #be185d;
+  color: #ffffff;
+}
+
+.cal-cell.expected {
+  background: #fce7f3;
+  color: #9d174d;
+  border: 1px dashed #ec4899;
+}
+
+.cal-cell.fertile {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.cal-cell.today {
+  outline: 2px solid #0284c7;
+  outline-offset: 1px;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-legend .dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.dot.period {
+  background: #be185d;
+}
+.dot.expected {
+  background: #fce7f3;
+  border: 1px dashed #ec4899;
+}
+.dot.fertile {
+  background: #ede9fe;
+  border: 1px solid #8b5cf6;
 }
 
 .menstrual-notice {
@@ -275,16 +484,16 @@
   align-items: flex-start;
   gap: 13px;
   margin-top: 22px;
-  padding: 17px;
-  border-radius: 11px;
+  padding: 16px 18px;
+  border-radius: 12px;
   background: #fff7ed;
   border: 1px solid #fed7aa;
   color: #9a3412;
 }
 
 .menstrual-notice-icon {
-  width: 29px;
-  height: 29px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -296,49 +505,34 @@
 
 .menstrual-notice strong {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
+  font-size: 13px;
 }
 
 .menstrual-notice p {
   margin: 0;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
-@media (max-width: 850px) {
+@media (max-width: 940px) {
   .menstrual-grid {
     grid-template-columns: 1fr;
   }
 
   .menstrual-header {
-    align-items: flex-start;
     flex-direction: column;
-  }
-
-  .menstrual-back-btn {
-    width: 100%;
+    align-items: flex-start;
   }
 }
 
 @media (max-width: 600px) {
   .menstrual-page {
-    padding: 18px;
+    padding: 16px;
   }
 
-  .menstrual-title {
-    font-size: 29px;
-  }
-
-  .menstrual-card {
-    padding: 20px;
-  }
-
-  .menstrual-summary-item {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .menstrual-summary-item strong {
-    text-align: left;
+  .menstrual-two-inputs,
+  .menstrual-stats-strip {
+    grid-template-columns: 1fr;
   }
 }

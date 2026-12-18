@@ -58,9 +58,21 @@ public class CalorieService {
                         );
 
         double estimatedCalories =
-                food.getCaloriesPer100g()
-                        * quantityInGrams
-                        / 100.0;
+                Math.round(
+                        (food.getCaloriesPer100g()
+                                * quantityInGrams
+                                / 100.0) * 10.0
+                ) / 10.0;
+
+        Double proteinGrams = food.getProteinPer100g() != null
+                ? Math.round((food.getProteinPer100g() * quantityInGrams / 100.0) * 10.0) / 10.0
+                : null;
+        Double carbsGrams = food.getCarbohydratesPer100g() != null
+                ? Math.round((food.getCarbohydratesPer100g() * quantityInGrams / 100.0) * 10.0) / 10.0
+                : null;
+        Double fatGrams = food.getFatPer100g() != null
+                ? Math.round((food.getFatPer100g() * quantityInGrams / 100.0) * 10.0) / 10.0
+                : null;
 
         String healthGuidance =
                 generateHealthGuidance(
@@ -71,7 +83,12 @@ public class CalorieService {
                 food.getFoodName(),
                 quantityInGrams,
                 estimatedCalories,
-                healthGuidance
+                healthGuidance,
+                proteinGrams,
+                carbsGrams,
+                fatGrams,
+                food.getCaloriesPer100g(),
+                food.getHealthNote()
         );
     }
 

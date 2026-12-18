@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { apiUrl } from "./api";
+import ConfirmModal from "./components/ConfirmModal";
+import "./Profile.css";
 
-function Profile({ onBack }) {
+function Profile({ onBack, onProfileUpdated, onLogout }) {
   const [form, setForm] = useState({
     fullName: "",
     dateOfBirth: "",
@@ -18,36 +21,36 @@ function Profile({ onBack }) {
   const [bmiCategory, setBmiCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
 
-  useEffect(() => {
-    loadProfile();
-  }, []);
+  const getToken = () => localStorage.getItem("mediassist_token");
 
-  const loadProfile = async () => {
-    const token =
-      localStorage.getItem("mediassist_token");
-
+  const loadProfile = useCallback(async () => {
+    const token = getToken();
     if (!token) {
+      setIsError(true);
       setMessage("Please login again.");
       setLoading(false);
       return;
     }
 
     try {
-      const response = await fetch(
-        "/api/patient/profile",
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const response = await fetch(apiUrl("/api/patient/profile"), {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        onLogout?.();
+        return;
+      }
 
       if (response.ok) {
         const data = await response.json();
-
         setForm({
           fullName: data.fullName ?? "",
           dateOfBirth: data.dateOfBirth ?? "",
@@ -57,167 +60,103 @@ function Profile({ onBack }) {
           bloodGroup: data.bloodGroup ?? "",
           phone: data.phone ?? "",
           address: data.address ?? "",
-          emergencyContact:
-            data.emergencyContact ?? "",
+          emergencyContact: data.emergencyContact ?? "",
         });
-
-        setBmi(data.bmi ?? "--");
-
-        setBmiCategory(
-          data.bmiCategory ??
-            data.bmiStatus ??
-            ""
+        setBmi(
+          data.bmi !== null && data.bmi !== undefined
+            ? Number(data.bmi).toFixed(2)
+            : "--"
         );
-
+        setBmiCategory(data.bmiCategory ?? data.bmiStatus ?? "");
         setProfileExists(true);
       } else if (response.status === 404) {
         setProfileExists(false);
       } else {
         const text = await response.text();
-
-        setMessage(
-          text || "Unable to load profile."
-        );
+        setIsError(true);
+        setMessage(text || "Unable to load profile.");
       }
-    } catch (error) {
-      setMessage(
-        "Could not connect to the backend."
-      );
+    } catch {
+      setIsError(true);
+      setMessage("Could not connect to the backend.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [onLogout]);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const calculateLocalBmi = () => {
-    const height =
-      Number(form.height);
+    const height = Number(form.height);
+    const weight = Number(form.weight);
 
-    const weight =
-      Number(form.weight);
-
-    if (
-      !height ||
-      !weight ||
-      height <= 0 ||
-      weight <= 0
-    ) {
+    if (!height || !weight || height <= 0 || weight <= 0) {
       setBmi("--");
       setBmiCategory("");
       return;
     }
 
-    const heightMeters =
-      height / 100;
+    const heightMeters = height / 100;
+    const calculated = weight / (heightMeters * heightMeters);
+    setBmi(calculated.toFixed(2));
 
-    const calculated =
-      weight /
-      (heightMeters * heightMeters);
-
-    const rounded =
-      calculated.toFixed(2);
-
-    setBmi(rounded);
-
-    if (calculated < 18.5) {
-      setBmiCategory("Underweight");
-    } else if (calculated < 25) {
-      setBmiCategory("Normal weight");
-    } else if (calculated < 30) {
-      setBmiCategory("Overweight");
-    } else {
-      setBmiCategory("Obesity");
-    }
+    if (calculated < 18.5) setBmiCategory("Underweight");
+    else if (calculated < 25) setBmiCategory("Normal weight");
+    else if (calculated < 30) setBmiCategory("Overweight");
+    else setBmiCategory("Obesity");
   };
 
   const saveProfile = async (event) => {
     event.preventDefault();
-
     setSaving(true);
     setMessage("");
+    setIsError(false);
 
-    const token =
-      localStorage.getItem("mediassist_token");
-
+    const token = getToken();
     if (!token) {
-      setMessage("Please login again.");
-      setSaving(false);
+      onLogout?.();
       return;
     }
 
     const requestBody = {
-      fullName:
-        form.fullName.trim(),
-
-      dateOfBirth:
-        form.dateOfBirth || null,
-
-      gender:
-        form.gender,
-
-      height:
-        form.height === ""
-          ? null
-          : Number(form.height),
-
-      weight:
-        form.weight === ""
-          ? null
-          : Number(form.weight),
-
-      bloodGroup:
-        form.bloodGroup.trim(),
-
-      phone:
-        form.phone.trim(),
-
-      address:
-        form.address.trim(),
-
-      emergencyContact:
-        form.emergencyContact.trim(),
+      fullName: form.fullName.trim(),
+      dateOfBirth: form.dateOfBirth || null,
+      gender: form.gender,
+      height: form.height === "" ? null : Number(form.height),
+      weight: form.weight === "" ? null : Number(form.weight),
+      bloodGroup: form.bloodGroup.trim(),
+      phone: form.phone.trim(),
+      address: form.address.trim(),
+      emergencyContact: form.emergencyContact.trim(),
     };
 
     try {
-      const endpoint = profileExists
-        ? "/api/patient/profile"
-        : "/api/patient/profile";
+      const method = profileExists ? "PUT" : "POST";
+      const response = await fetch(apiUrl("/api/patient/profile"), {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
 
-      const method = profileExists
-        ? "PUT"
-        : "POST";
+      if (response.status === 401 || response.status === 403) {
+        onLogout?.();
+        return;
+      }
 
-      const response = await fetch(
-        endpoint,
-        {
-          method,
-          headers: {
-            "Content-Type":
-              "application/json",
-            Authorization:
-              `Bearer ${token}`,
-          },
-          body:
-            JSON.stringify(requestBody),
-        }
-      );
-
-      const responseText =
-        await response.text();
-
+      const responseText = await response.text();
       let data;
-
       try {
-        data =
-          JSON.parse(responseText);
+        data = JSON.parse(responseText);
       } catch {
         data = responseText;
       }
@@ -226,403 +165,387 @@ function Profile({ onBack }) {
         throw new Error(
           typeof data === "string"
             ? data
-            : data?.message ||
-              `Profile save failed (${response.status})`
+            : data?.message || `Profile save failed (${response.status})`
         );
       }
 
+      const wasExisting = profileExists;
       setProfileExists(true);
-
       setBmi(
-        data.bmi ?? "--"
+        data.bmi !== null && data.bmi !== undefined
+          ? Number(data.bmi).toFixed(2)
+          : "--"
       );
-
-      setBmiCategory(
-        data.bmiCategory ??
-          data.bmiStatus ??
-          ""
-      );
-
+      setBmiCategory(data.bmiCategory ?? data.bmiStatus ?? "");
       setMessage(
-        profileExists
+        wasExisting
           ? "Profile updated successfully."
           : "Profile created successfully."
       );
-
-    } catch (error) {
-      setMessage(
-        error.message ||
-          "Could not save profile."
-      );
+      onProfileUpdated?.();
+    } catch (err) {
+      setIsError(true);
+      setMessage(err.message || "Could not save profile.");
     } finally {
       setSaving(false);
     }
   };
 
+  const handleDeleteProfile = async () => {
+    const token = getToken();
+    setDeleting(true);
+    setMessage("");
+    setIsError(false);
+
+    try {
+      const response = await fetch(apiUrl("/api/patient/profile"), {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || "Could not delete profile.");
+      }
+
+      setProfileExists(false);
+      setForm({
+        fullName: "",
+        dateOfBirth: "",
+        gender: "",
+        height: "",
+        weight: "",
+        bloodGroup: "",
+        phone: "",
+        address: "",
+        emergencyContact: "",
+      });
+      setBmi("--");
+      setBmiCategory("");
+      setConfirmDeleteOpen(false);
+      setMessage("Patient profile deleted.");
+      onProfileUpdated?.();
+    } catch (err) {
+      setIsError(true);
+      setMessage(err.message || "Could not delete profile.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const getHealthyWeightRange = () => {
+    const h = Number(form.height);
+    if (!h || h <= 0) return null;
+    const m = h / 100;
+    const minKg = (18.5 * m * m).toFixed(1);
+    const maxKg = (24.9 * m * m).toFixed(1);
+    return `${minKg} – ${maxKg} kg`;
+  };
+
+  const getAge = () => {
+    if (!form.dateOfBirth) return null;
+    const dob = new Date(form.dateOfBirth);
+    if (Number.isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const m = now.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age -= 1;
+    return age;
+  };
+
   if (loading) {
     return (
       <div className="profile-page">
-        <div className="profile-loading">
-          Loading profile...
-        </div>
+        <div className="profile-loading">Loading your health profile...</div>
       </div>
     );
   }
 
+  const healthyRange = getHealthyWeightRange();
+  const age = getAge();
+
   return (
     <div className="profile-page">
-
-      <div className="profile-header">
-
-        <div>
-          <p className="small-heading">
-            PATIENT PROFILE
-          </p>
-
-          <h2>
-            Your Health Profile
-          </h2>
-
-          <p>
-            Keep your personal and health
-            information up to date.
-          </p>
+      <div className="profile-container">
+        <div className="profile-header">
+          <div>
+            <span className="small-heading">PATIENT HEALTH RECORD</span>
+            <h2>Your Health Profile &amp; Medical ID</h2>
+            <p>
+              Keep your vitals, blood group, and emergency contact current for
+              personalized BMI and nutrition guidance.
+            </p>
+          </div>
+          <div className="profile-header-actions no-print">
+            {profileExists && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => window.print()}
+              >
+                Print Medical ID
+              </button>
+            )}
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onBack}
+            >
+              ← Back to Overview
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={onBack}
-        >
-          ← Back to Dashboard
-        </button>
-
-      </div>
-
-
-      <div className="profile-layout">
-
-        {/* PROFILE FORM */}
-
-        <form
-          className="profile-form-card"
-          onSubmit={saveProfile}
-        >
-
-          <h3>
-            Personal Information
-          </h3>
-
-          <div className="profile-grid">
-
-            <div className="input-group">
-
-              <label>
-                Full Name
-              </label>
-
-              <input
-                name="fullName"
-                type="text"
-                value={form.fullName}
-                onChange={handleChange}
-                placeholder="Enter full name"
-                required
-              />
-
+        <div className="profile-layout">
+          {/* PROFILE FORM */}
+          <form className="profile-form-card no-print" onSubmit={saveProfile}>
+            <div className="profile-form-top">
+              <h3>Personal &amp; Vitals Information</h3>
+              {profileExists && (
+                <button
+                  type="button"
+                  className="profile-delete-link"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                >
+                  Delete Profile
+                </button>
+              )}
             </div>
 
+            <div className="profile-grid">
+              <div className="input-group">
+                <label htmlFor="prof-fullname">Full Name</label>
+                <input
+                  id="prof-fullname"
+                  name="fullName"
+                  type="text"
+                  value={form.fullName}
+                  onChange={handleChange}
+                  placeholder="Enter full name"
+                  required
+                />
+              </div>
 
-            <div className="input-group">
+              <div className="input-group">
+                <label htmlFor="prof-dob">
+                  Date of Birth {age !== null ? `(${age} yrs)` : ""}
+                </label>
+                <input
+                  id="prof-dob"
+                  name="dateOfBirth"
+                  type="date"
+                  value={form.dateOfBirth}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
 
-              <label>
-                Date of Birth
-              </label>
+              <div className="input-group">
+                <label htmlFor="prof-gender">Gender</label>
+                <select
+                  id="prof-gender"
+                  name="gender"
+                  value={form.gender}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
 
-              <input
-                name="dateOfBirth"
-                type="date"
-                value={form.dateOfBirth}
-                onChange={handleChange}
-                required
-              />
+              <div className="input-group">
+                <label htmlFor="prof-blood">Blood Group</label>
+                <select
+                  id="prof-blood"
+                  name="bloodGroup"
+                  value={form.bloodGroup}
+                  onChange={handleChange}
+                >
+                  <option value="">Select blood group</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                </select>
+              </div>
 
+              <div className="input-group">
+                <label htmlFor="prof-height">Height (cm)</label>
+                <input
+                  id="prof-height"
+                  name="height"
+                  type="number"
+                  min="1"
+                  step="0.1"
+                  value={form.height}
+                  onChange={handleChange}
+                  onBlur={calculateLocalBmi}
+                  placeholder="e.g. 170"
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="prof-weight">Weight (kg)</label>
+                <input
+                  id="prof-weight"
+                  name="weight"
+                  type="number"
+                  min="1"
+                  step="0.1"
+                  value={form.weight}
+                  onChange={handleChange}
+                  onBlur={calculateLocalBmi}
+                  placeholder="e.g. 65"
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="prof-phone">Phone Number</label>
+                <input
+                  id="prof-phone"
+                  name="phone"
+                  type="tel"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="e.g. +91 98765 43210"
+                />
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="prof-emergency">Emergency Contact</label>
+                <input
+                  id="prof-emergency"
+                  name="emergencyContact"
+                  type="text"
+                  value={form.emergencyContact}
+                  onChange={handleChange}
+                  placeholder="Name & phone number"
+                />
+              </div>
+
+              <div className="input-group full-width">
+                <label htmlFor="prof-address">Address</label>
+                <textarea
+                  id="prof-address"
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                  placeholder="Enter your residential address"
+                  rows="3"
+                />
+              </div>
             </div>
 
+            {message && (
+              <div className={`message ${isError ? "error" : "success"}`}>
+                {message}
+              </div>
+            )}
 
-            <div className="input-group">
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={saving}
+            >
+              {saving
+                ? "Saving..."
+                : profileExists
+                ? "Update Health Profile"
+                : "Create Health Profile"}
+            </button>
+          </form>
 
-              <label>
-                Gender
-              </label>
+          {/* RIGHT SIDE: BMI CARD + EMERGENCY MEDICAL ID */}
+          <div className="profile-side-col">
+            <div className="bmi-card">
+              <div className="bmi-icon">⚖️</div>
+              <span className="small-heading">BODY MASS INDEX</span>
+              <div className="bmi-value">{bmi}</div>
+              <h3>{bmiCategory || "Enter height & weight"}</h3>
+              {healthyRange && (
+                <div className="healthy-range-pill">
+                  Healthy weight for your height: <strong>{healthyRange}</strong>
+                </div>
+              )}
+              <p>
+                BMI is a screening estimate calculated from height and weight. It
+                does not account for muscle mass or diagnose health conditions.
+              </p>
 
-              <select
-                name="gender"
-                value={form.gender}
-                onChange={handleChange}
-                required
-              >
-                <option value="">
-                  Select gender
-                </option>
-
-                <option value="Male">
-                  Male
-                </option>
-
-                <option value="Female">
-                  Female
-                </option>
-
-                <option value="Other">
-                  Other
-                </option>
-              </select>
-
+              <div className="bmi-info">
+                <div>
+                  <span>Underweight</span>
+                  <strong>&lt; 18.5</strong>
+                </div>
+                <div>
+                  <span>Normal</span>
+                  <strong>18.5 – 24.9</strong>
+                </div>
+                <div>
+                  <span>Overweight</span>
+                  <strong>25.0 – 29.9</strong>
+                </div>
+                <div>
+                  <span>Obesity</span>
+                  <strong>30.0+</strong>
+                </div>
+              </div>
             </div>
 
-
-            <div className="input-group">
-
-              <label>
-                Blood Group
-              </label>
-
-              <select
-                name="bloodGroup"
-                value={form.bloodGroup}
-                onChange={handleChange}
-              >
-                <option value="">
-                  Select blood group
-                </option>
-
-                <option value="A+">
-                  A+
-                </option>
-
-                <option value="A-">
-                  A-
-                </option>
-
-                <option value="B+">
-                  B+
-                </option>
-
-                <option value="B-">
-                  B-
-                </option>
-
-                <option value="AB+">
-                  AB+
-                </option>
-
-                <option value="AB-">
-                  AB-
-                </option>
-
-                <option value="O+">
-                  O+
-                </option>
-
-                <option value="O-">
-                  O-
-                </option>
-              </select>
-
+            <div className="medical-id-preview">
+              <div className="id-card-top">
+                <div>
+                  <span>MEDIASSIST AI</span>
+                  <h4>Emergency Medical ID</h4>
+                </div>
+                <div className="id-blood-badge">
+                  {form.bloodGroup || "--"}
+                </div>
+              </div>
+              <div className="id-card-rows">
+                <div>
+                  <span>Patient</span>
+                  <strong>{form.fullName || "--"}</strong>
+                </div>
+                <div>
+                  <span>DOB / Age</span>
+                  <strong>
+                    {form.dateOfBirth || "--"}
+                    {age !== null ? ` (${age} yrs)` : ""}
+                  </strong>
+                </div>
+                <div>
+                  <span>Phone</span>
+                  <strong>{form.phone || "--"}</strong>
+                </div>
+                <div>
+                  <span>Emergency Contact</span>
+                  <strong>{form.emergencyContact || "--"}</strong>
+                </div>
+              </div>
             </div>
-
-
-            <div className="input-group">
-
-              <label>
-                Height (cm)
-              </label>
-
-              <input
-                name="height"
-                type="number"
-                min="1"
-                step="0.1"
-                value={form.height}
-                onChange={handleChange}
-                onBlur={calculateLocalBmi}
-                placeholder="e.g. 170"
-                required
-              />
-
-            </div>
-
-
-            <div className="input-group">
-
-              <label>
-                Weight (kg)
-              </label>
-
-              <input
-                name="weight"
-                type="number"
-                min="1"
-                step="0.1"
-                value={form.weight}
-                onChange={handleChange}
-                onBlur={calculateLocalBmi}
-                placeholder="e.g. 65"
-                required
-              />
-
-            </div>
-
-
-            <div className="input-group">
-
-              <label>
-                Phone
-              </label>
-
-              <input
-                name="phone"
-                type="tel"
-                value={form.phone}
-                onChange={handleChange}
-                placeholder="Enter phone number"
-              />
-
-            </div>
-
-
-            <div className="input-group">
-
-              <label>
-                Emergency Contact
-              </label>
-
-              <input
-                name="emergencyContact"
-                type="text"
-                value={form.emergencyContact}
-                onChange={handleChange}
-                placeholder="Emergency contact"
-              />
-
-            </div>
-
-
-            <div className="input-group full-width">
-
-              <label>
-                Address
-              </label>
-
-              <textarea
-                name="address"
-                value={form.address}
-                onChange={handleChange}
-                placeholder="Enter your address"
-                rows="4"
-              />
-
-            </div>
-
           </div>
-
-
-          {message && (
-            <div className="message">
-              {message}
-            </div>
-          )}
-
-
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={saving}
-          >
-            {saving
-              ? "Saving..."
-              : profileExists
-              ? "Update Profile"
-              : "Create Profile"}
-          </button>
-
-        </form>
-
-
-        {/* BMI CARD */}
-
-        <div className="bmi-card">
-
-          <div className="bmi-icon">
-            ⚖️
-          </div>
-
-          <p className="small-heading">
-            BMI
-          </p>
-
-          <div className="bmi-value">
-            {bmi}
-          </div>
-
-          <h3>
-            {bmiCategory ||
-              "Enter your height and weight"}
-          </h3>
-
-          <p>
-            BMI is calculated from height
-            and weight. It is a general
-            screening measure and does not
-            by itself diagnose a health
-            condition.
-          </p>
-
-          <div className="bmi-info">
-
-            <div>
-              <span>
-                Underweight
-              </span>
-              <strong>
-                &lt; 18.5
-              </strong>
-            </div>
-
-            <div>
-              <span>
-                Normal
-              </span>
-              <strong>
-                18.5 – 24.9
-              </strong>
-            </div>
-
-            <div>
-              <span>
-                Overweight
-              </span>
-              <strong>
-                25 – 29.9
-              </strong>
-            </div>
-
-            <div>
-              <span>
-                Obesity
-              </span>
-              <strong>
-                30+
-              </strong>
-            </div>
-
-          </div>
-
         </div>
-
       </div>
 
+      <ConfirmModal
+        open={confirmDeleteOpen}
+        title="Delete Health Profile"
+        message="Are you sure you want to delete your patient profile? BMI, diet recommendations, and Medical ID fields will be cleared."
+        confirmLabel="Delete Profile"
+        loading={deleting}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={handleDeleteProfile}
+      />
     </div>
   );
 }
